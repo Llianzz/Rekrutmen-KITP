@@ -262,9 +262,9 @@ const Pengumuman: React.FC = () => {
                             const targetParam = !isLoggedIn ? "?status=logout" : "";
                             navigate(`/detail-lowongan/${item.id}${targetParam}`);
                           }}
-                        className="bg-transparent border-2 border-[#0D278D] text-[#0D278D] px-6 py-2.5 rounded-xl text-sm font-bold cursor-pointer hover:bg-[#0D278D] hover:text-white transition-all duration-300 shadow-sm flex items-center justify-center overflow-hidden"
+                        className="group/btn bg-transparent border-2 border-[#0D278D] text-[#0D278D] px-6 py-2.5 rounded-xl text-sm font-bold cursor-pointer hover:bg-[#0D278D] hover:text-white transition-all duration-300 shadow-sm flex items-center justify-center overflow-hidden"
                       >
-                        <div className="group/btn flex items-center justify-center">
+                        <div className=" flex items-center justify-center">
                           <span className="transition-transform duration-300">Lihat Hasil</span>
                           <ChevronRight
                             size={18}
