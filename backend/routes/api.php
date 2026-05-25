@@ -8,106 +8,126 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\JobController;
 use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\FormFieldController;
-
 use App\Http\Controllers\Api\Admin\ApplicationAdminController;
 use App\Http\Controllers\Api\Admin\StatisticsController;
 use App\Http\Controllers\Api\Admin\ReportController;
+use App\Http\Controllers\Api\Admin\AdminUserController;
+use App\Http\Controllers\Api\Admin\DocumentController;
+use App\Http\Controllers\Api\Admin\BulkOperationController;
 
+/*
+|--------------------------------------------------------------------------
+| API Routes
+|--------------------------------------------------------------------------
+*/
 
-// PUBLIC ROUTES
+// --- PUBLIC ROUTES ---
 
-Route::prefix('auth')->group(function () {
-
-    Route::post('/register', [
-        AuthController::class,
-        'register'
-    ]);
-
-    Route::post('/login', [
-        AuthController::class,
-        'login'
-    ]);
+// Authentication
+Route::prefix('auth')->middleware('throttle:auth')->group(function () {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
 });
 
+Route::middleware('throttle:api')->group(function () {
 
-// JOB PUBLIC ROUTES
+    // Jobs (Public access)
+    Route::prefix('jobs')->group(function () {
+        Route::get('/', [JobController::class, 'index']);
+        Route::get('/{id}', [JobController::class, 'show']);
+        Route::get('/{id}/form', [JobController::class, 'getForm']);
+    });
 
-Route::prefix('jobs')->group(function () {
+    // --- AUTHENTICATED ROUTES ---
+    Route::middleware('auth:sanctum')->group(function () {
 
-    // semua lowongan
-    Route::get('/', [
-        JobController::class,
-        'index'
-    ]);
+        // User Profile & Logout
+        Route::prefix('auth')->group(function () {
+            Route::post('/logout', [AuthController::class, 'logout']);
+            Route::put('/update-profile', [AuthController::class, 'updateProfile']);
+            Route::put('/change-password', [AuthController::class, 'changePassword']);
+            Route::get('/me', function (Request $request) {
+                return response()->json([
+                    'user'  => $request->user(),
+                    'token' => $request->bearerToken(),
+                ]);
+            });
+        });
 
-    // detail lowongan
-    Route::get('/{id}', [
-        JobController::class,
-        'show'
-    ]);
+        // Applicant Applications
+        Route::prefix('applications')->group(function () {
+            Route::get('/my', [ApplicationController::class, 'myApplications']);
+            Route::post('/', [ApplicationController::class, 'apply']);
+        });
 
-    // lowongan berdasarkan kategori
-    Route::get('/category/{category}', [
-        JobController::class,
-        'byCategory'
-    ]);
+        // User Master Documents
+        Route::prefix('user-documents')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Api\UserDocumentController::class, 'index']);
+            Route::post('/', [\App\Http\Controllers\Api\UserDocumentController::class, 'store']);
+            Route::delete('/{id}', [\App\Http\Controllers\Api\UserDocumentController::class, 'destroy']);
+        });
 
-    // form fields lowongan
-    Route::get('/{id}/form', [
-        JobController::class,
-        'getForm'
-    ]);
-});
+        // --- STAFF ROUTES (admin + penyeleksi) ---
+        Route::prefix('admin')->middleware('staff')->group(function () {
+            // View all registered users (role = user)
+            Route::get('/users/registered', [AdminUserController::class, 'users']);
 
+            // Applications — read & grade (penyeleksi needs these)
+            Route::prefix('applications')->group(function () {
+                Route::get('/', [ApplicationAdminController::class, 'index']);
+                Route::post('/{id}/init-stage', [ApplicationAdminController::class, 'initStage']);
+                Route::get('/{id}/stages', [ApplicationAdminController::class, 'applicationStages']);
+                Route::put('/stages/{id}', [ApplicationAdminController::class, 'updateStageResult']);
+                Route::get('/{id}', [ApplicationAdminController::class, 'show']);
+            });
 
-// AUTHENTICATED USER ROUTES
+            // Pending grading notification (accessible by admin & penyeleksi)
+            Route::get('/statistics/pending-grading', [StatisticsController::class, 'pendingGrading']);
+        });
 
-Route::middleware('auth:sanctum')->group(function () {
+        // --- ADMIN-ONLY ROUTES ---
+        Route::prefix('admin')->middleware('admin')->group(function () {
 
-    //  USER
+            // Jobs CRUD
+            Route::apiResource('jobs', JobController::class)->only(['store', 'update', 'destroy']);
 
-    Route::prefix('auth')->group(function () {
+            // Bulk Operations
+            Route::prefix('bulk')->group(function () {
+                Route::post('/applications/status', [BulkOperationController::class, 'updateApplicationStatus']);
+                Route::post('/applications/delete', [BulkOperationController::class, 'deleteApplications']);
+                Route::post('/jobs/delete', [BulkOperationController::class, 'deleteJobs']);
+                Route::post('/users/delete', [BulkOperationController::class, 'deleteUsers']);
+            });
 
-        Route::post('/logout', [
-            AuthController::class,
-            'logout'
-        ]);
+            // Applications — admin-only actions
+            Route::put('/applications/{id}/status', [ApplicationAdminController::class, 'updateStatus']);
 
-        Route::get('/me', function (Request $request) {
+            // Statistics
+            Route::prefix('statistics')->group(function () {
+                Route::get('/dashboard', [StatisticsController::class, 'dashboard']);
+                Route::get('/jobs', [StatisticsController::class, 'applicationsPerJob']);
+                Route::get('/stages', [StatisticsController::class, 'stageStatistics']);
+                Route::get('/monthly', [StatisticsController::class, 'applicationsPerMonth']);
+            });
 
-            $token = $request->bearerToken();
+            // Reports
+            Route::prefix('reports')->group(function () {
+                Route::get('/closed-jobs', [ReportController::class, 'closedJobs']);
+                Route::get('/export/{job_id}', [ReportController::class, 'exportApplications']);
+            });
 
-            return response()->json([
-                'user' => $request->user(),
-                'token' => $token
-            ]);
+            // Documents
+            Route::get('/documents/{id}/download', [DocumentController::class, 'download']);
+
+            // Admin hierarchy management (admin users only, not regular users)
+            Route::apiResource('users', AdminUserController::class)->only(['index', 'store', 'update']);
+
+            // Registered users management (role = user)
+            Route::put('/users/registered/{id}', [AdminUserController::class, 'updateUser']);
+            Route::post('/users/registered/{id}/toggle-verification', [AdminUserController::class, 'toggleVerification']);
+
+            // Form Fields
+            Route::apiResource('form-fields', FormFieldController::class)->only(['index', 'store']);
         });
     });
-
-
-    // APPLICATIONS (USER)
-
-    Route::prefix('applications')->group(function () {
-
-        // apply lamaran
-        Route::post('/', [
-            ApplicationController::class,
-            'apply'
-        ]);
-
-        // riwayat lamaran user
-        Route::get('/my', [
-            ApplicationController::class,
-            'myApplications'
-        ]);
-    });
-
-
-    Route::post('/jobs', [JobController::class, 'store']);
-    Route::get('/admin/applications', [ApplicationAdminController::class, 'index']);
-    Route::get('/admin/applications/{id}', [ApplicationAdminController::class, 'show']);
-    Route::put('/admin/applications/{id}', [ApplicationAdminController::class, 'updateStatus']);
-    Route::post('/form-fields', [FormFieldController::class, 'store']);
-    Route::get('/form-fields', [FormFieldController::class, 'index']);
-    Route::post('/apply', [ApplicationController::class, 'apply']);
 });

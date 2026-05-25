@@ -1,6 +1,7 @@
 import React from "react";
-import { Users, Briefcase, CheckCircle2, XCircle } from "lucide-react";
-import { useDashboardStats } from "./hooks";
+import { useNavigate } from "react-router-dom";
+import { Users, Briefcase, CheckCircle2, XCircle, Bell, ChevronRight } from "lucide-react";
+import { useDashboardStats, usePendingGrading } from "./hooks";
 import {
   AreaChart,
   Area,
@@ -11,8 +12,42 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
+const StatCard = ({
+  title,
+  value,
+  icon,
+  color,
+}: {
+  title: string;
+  value: string | number;
+  icon: React.ReactNode;
+  color: string;
+}) => {
+  const colors: Record<string, string> = {
+    blue: "bg-blue-50 text-[#0D278D]",
+    yellow: "bg-amber-50 text-[#FEB700]",
+    green: "bg-emerald-50 text-emerald-600",
+    red: "bg-rose-50 text-rose-600",
+  };
+  return (
+    <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-gray-500">{title}</p>
+        <div
+          className={`w-9 h-9 rounded-xl flex items-center justify-center ${colors[color]}`}
+        >
+          {icon}
+        </div>
+      </div>
+      <p className="text-2xl font-bold text-gray-900 mt-3">{value}</p>
+    </div>
+  );
+};
+
 const Dashboard: React.FC = () => {
+  const navigate = useNavigate();
   const { stats, loading } = useDashboardStats();
+  const { count: pendingCount, items: pendingItems, loading: pendingLoading } = usePendingGrading();
 
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
@@ -71,165 +106,115 @@ const Dashboard: React.FC = () => {
       </div>
 
       {/* Chart */}
-      {loading ? (
-        <div className="bg-white rounded-2xl border border-gray-100 p-6 animate-pulse">
-          <div className="h-6 bg-gray-100 rounded w-48 mb-2" />
-          <div className="h-4 bg-gray-50 rounded w-64 mb-6" />
-          <div className="h-64 bg-gray-100 rounded-xl" />
-        </div>
-      ) : (
         <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
           <h3 className="font-bold text-gray-900 mb-1">Tren Pendaftaran</h3>
           <p className="text-sm text-gray-500 mb-6">
             Pelamar vs yang Lulus per bulan
           </p>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart
-                data={stats?.applicationsByMonth || []}
-                margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
-              >
-                <defs>
-                  <linearGradient
-                    id="colorApplicants"
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop offset="5%" stopColor="#0D278D" stopOpacity={0.08} />
-                    <stop offset="95%" stopColor="#0D278D" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient
-                    id="colorAccepted"
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop offset="5%" stopColor="#FEB700" stopOpacity={0.12} />
-                    <stop offset="95%" stopColor="#FEB700" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke="#f1f5f9"
-                  vertical={false}
-                />
-                <XAxis
-                  dataKey="month"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: "#94a3b8", fontSize: 12, fontWeight: 500 }}
-                  dy={10}
-                />
-                <YAxis
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fill: "#94a3b8", fontSize: 12 }}
-                />
-                <Tooltip content={<CustomTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="applicants"
-                  name="Pelamar"
-                  stroke="#0D278D"
-                  strokeWidth={2}
-                  fill="url(#colorApplicants)"
-                  dot={false}
-                  activeDot={{
-                    r: 4,
-                    fill: "#0D278D",
-                    stroke: "#fff",
-                    strokeWidth: 2,
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="accepted"
-                  name="Lulus"
-                  stroke="#FEB700"
-                  strokeWidth={2}
-                  fill="url(#colorAccepted)"
-                  dot={false}
-                  activeDot={{
-                    r: 4,
-                    fill: "#FEB700",
-                    stroke: "#fff",
-                    strokeWidth: 2,
-                  }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+          <div className="w-full bg-white" style={{ height: 256 }}>
+            {loading ? (
+              <div className="w-full h-full flex items-center justify-center animate-pulse bg-gray-50 rounded-xl">
+                <p className="text-gray-400 text-sm">Memuat data...</p>
+              </div>
+            ) : stats?.applicationsByMonth && stats.applicationsByMonth.length > 0 ? (
+              <ResponsiveContainer width="100%" height={256}>
+                <AreaChart
+                  data={stats.applicationsByMonth}
+                  margin={{ top: 5, right: 5, left: -20, bottom: 0 }}
+                >
+                  <defs>
+                    <linearGradient id="colorApplicants" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#0D278D" stopOpacity={0.08} />
+                      <stop offset="95%" stopColor="#0D278D" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="colorAccepted" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#FEB700" stopOpacity={0.12} />
+                      <stop offset="95%" stopColor="#FEB700" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                  <XAxis
+                    dataKey="month"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "#94a3b8", fontSize: 12, fontWeight: 500 }}
+                    dy={10}
+                  />
+                  <YAxis axisLine={false} tickLine={false} tick={{ fill: "#94a3b8", fontSize: 12 }} />
+                  <Tooltip content={<CustomTooltip />} />
+                  <Area
+                    type="monotone"
+                    dataKey="applicants"
+                    name="Pelamar"
+                    stroke="#0D278D"
+                    strokeWidth={2}
+                    fill="url(#colorApplicants)"
+                    dot={false}
+                    activeDot={{ r: 4, fill: "#0D278D", stroke: "#fff", strokeWidth: 2 }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="accepted"
+                    name="Lulus"
+                    stroke="#FEB700"
+                    strokeWidth={2}
+                    fill="url(#colorAccepted)"
+                    dot={false}
+                    activeDot={{ r: 4, fill: "#FEB700", stroke: "#fff", strokeWidth: 2 }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-gray-50 rounded-xl border border-dashed border-gray-200">
+                <p className="text-gray-400 text-sm font-medium">Data tren belum tersedia</p>
+              </div>
+            )}
           </div>
         </div>
-      )}
 
-      {/* Aktivitas Terbaru */}
+      {/* Notifikasi Perlu Dinilai */}
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-        <div className="p-5 border-b border-gray-50">
-          <h3 className="font-bold text-gray-900">Aktivitas Terbaru</h3>
+        <div className="p-5 border-b border-gray-50 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Bell size={18} className="text-amber-500" />
+            <h3 className="font-bold text-gray-900">Perlu Dinilai</h3>
+          </div>
+          {!pendingLoading && pendingCount > 0 && (
+            <span className="bg-amber-100 text-amber-700 text-xs font-bold px-2.5 py-1 rounded-full">
+              {pendingCount} lamaran
+            </span>
+          )}
         </div>
-        <div className="p-5 space-y-3">
-          {[
-            {
-              text: "Pendaftar baru untuk posisi Software Engineer",
-              time: "5 menit lalu",
-            },
-            {
-              text: "Lowongan Petugas Administrasi telah ditutup",
-              time: "2 jam lalu",
-            },
-            {
-              text: "Pengumuman hasil seleksi Tahap 2 dipublikasikan",
-              time: "1 hari lalu",
-            },
-          ].map((activity, i) => (
-            <div
-              key={i}
-              className="flex items-center gap-3 p-3 rounded-xl bg-gray-50"
-            >
-              <div className="w-2 h-2 rounded-full bg-green-500 shrink-0" />
-              <p className="text-sm text-gray-600 flex-1">{activity.text}</p>
-              <span className="text-xs text-gray-400 shrink-0">
-                {activity.time}
-              </span>
+        <div className="divide-y divide-gray-50">
+          {pendingLoading ? (
+            <div className="p-6 text-center text-sm text-gray-400">Memuat...</div>
+          ) : pendingItems.length === 0 ? (
+            <div className="p-8 text-center">
+              <CheckCircle2 size={32} className="mx-auto text-emerald-300 mb-2" />
+              <p className="text-sm text-gray-500 font-medium">Semua penilaian sudah selesai</p>
             </div>
-          ))}
+          ) : (
+            pendingItems.map((item, i) => (
+              <button
+                key={i}
+                onClick={() => navigate(`/admin/applications/${item.job_id}`)}
+                className="w-full flex items-center gap-3 p-4 hover:bg-amber-50 transition-colors text-left group"
+              >
+                <div className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-gray-800 truncate group-hover:text-[#0D278D]">
+                    {item.user_name}
+                  </p>
+                  <p className="text-xs text-gray-500 truncate">
+                    {item.job_title} — Tahap: <span className="font-medium text-amber-600">{item.stage_name}</span>
+                  </p>
+                </div>
+                <ChevronRight size={16} className="text-gray-300 group-hover:text-[#0D278D] shrink-0" />
+              </button>
+            ))
+          )}
         </div>
       </div>
-    </div>
-  );
-};
-
-const StatCard = ({
-  title,
-  value,
-  icon,
-  color,
-}: {
-  title: string;
-  value: string | number;
-  icon: React.ReactNode;
-  color: string;
-}) => {
-  const colors: Record<string, string> = {
-    blue: "bg-blue-50 text-[#0D278D]",
-    yellow: "bg-amber-50 text-[#FEB700]",
-    green: "bg-emerald-50 text-emerald-600",
-    red: "bg-rose-50 text-rose-600",
-  };
-  return (
-    <div className="bg-white rounded-2xl p-4 border border-gray-100 shadow-sm">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-500">{title}</p>
-        <div
-          className={`w-9 h-9 rounded-xl flex items-center justify-center ${colors[color]}`}
-        >
-          {icon}
-        </div>
-      </div>
-      <p className="text-2xl font-bold text-gray-900 mt-3">{value}</p>
     </div>
   );
 };

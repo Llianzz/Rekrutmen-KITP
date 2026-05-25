@@ -9,23 +9,28 @@ import DetailLowongan from "./features/user/DetailLowongan";
 import Status from "./features/user/Status";
 import Pengumuman from "./features/public/Pengumuman";
 import Arsip from "./features/user/Arsip";
+import UserProfile from "./features/user/Profile";
 import AdminLayout from "./features/admin/AdminLayout";
 import Dashboard from "./features/admin/Dashboard";
 import JobsManage from "./features/admin/JobsManage";
 import UsersManage from "./features/admin/UsersManage";
 import ApplicationsList from "./features/admin/ApplicationsList";
 import AdminApplicantDetail from "./features/admin/ApplicantDetail";
+import AdminProfile from "./features/admin/Profile";
 import PenyeleksiLayout from "./features/penyeleksi/PenyeleksiLayout";
 import PenyeleksiDashboard from "./features/penyeleksi/Dashboard";
 import AssignedJobs from "./features/penyeleksi/AssignedJobs";
 import PenyeleksiApplicantDetail from "./features/penyeleksi/ApplicantDetail";
 import ScrollToTop from "./components/layout/ScrollToTop";
+import ToTheTop from "./components/layout/ToTheTop";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 function App() {
   return (
     <div className="min-h-screen bg-white">
       {/* 🚀 FIX 1: ScrollToTop ditaruh di LUAR <Routes> agar bisa mengontrol semua perpindahan halaman */}
       <ScrollToTop />
+      <ToTheTop />
 
       <Routes>
         <Route path="/" element={<Navigate to="/beranda" replace />} />
@@ -94,9 +99,28 @@ function App() {
             </>
           }
         />
+        <Route
+          path="/profil"
+          element={
+            <ProtectedRoute allowedRoles={["user"]}>
+              <>
+                <Navbar />
+                <UserProfile />
+                <Footer />
+              </>
+            </ProtectedRoute>
+          }
+        />
 
         {/* ADMIN LAYOUT */}
-        <Route path="/admin" element={<AdminLayout />}>
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={["admin"]}>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<Dashboard />} />
           <Route path="lowongan" element={<JobsManage />} />
           <Route path="users" element={<UsersManage />} />
@@ -105,13 +129,22 @@ function App() {
             path="applications/:jobId"
             element={<AdminApplicantDetail />}
           />
+          <Route path="profil" element={<AdminProfile />} />
         </Route>
 
         {/* PENYELEKSI LAYOUT */}
-        <Route path="/penyeleksi" element={<PenyeleksiLayout />}>
+        <Route
+          path="/penyeleksi"
+          element={
+            <ProtectedRoute allowedRoles={["penyeleksi"]}>
+              <PenyeleksiLayout />
+            </ProtectedRoute>
+          }
+        >
           <Route index element={<PenyeleksiDashboard />} />
           <Route path="jobs" element={<AssignedJobs />} />
           <Route path="jobs/:jobId" element={<PenyeleksiApplicantDetail />} />
+          <Route path="profil" element={<AdminProfile />} />
         </Route>
 
         {/* FALLBACK ROUTE */}

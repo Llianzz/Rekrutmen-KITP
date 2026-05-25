@@ -7,8 +7,6 @@ import {
   MapPin,
   BadgeCheck,
   Clock,
-  Shield,
-  CheckCircle2,
   User as UserIcon,
 } from "lucide-react";
 import type { User } from "../shared/types";
@@ -19,15 +17,6 @@ interface Props {
   onDelete: (id: number) => void;
   onToggleVerification: (id: number) => void;
 }
-
-const fmt = (d: string | null) =>
-  d
-    ? new Date(d).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : "-";
 
 const roleConfig: Record<
   string,
