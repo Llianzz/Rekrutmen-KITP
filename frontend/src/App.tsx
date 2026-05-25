@@ -8,7 +8,7 @@ import Lowongan from "./features/user/Lowongan";
 import DetailLowongan from "./features/user/DetailLowongan";
 import Status from "./features/user/Status";
 import Pengumuman from "./features/public/Pengumuman";
-import Arsip from "./features/user/Arsip";
+import Arsip from "./features/user/Arsip"; // 🚀 Sudah terimpor aman di sini bro
 import UserProfile from "./features/user/Profile";
 import AdminLayout from "./features/admin/AdminLayout";
 import Dashboard from "./features/admin/Dashboard";
@@ -28,7 +28,6 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 function App() {
   return (
     <div className="min-h-screen bg-white">
-      {/* 🚀 FIX 1: ScrollToTop ditaruh di LUAR <Routes> agar bisa mengontrol semua perpindahan halaman */}
       <ScrollToTop />
       <ToTheTop />
 
@@ -57,7 +56,6 @@ function App() {
           }
         />
         
-        {/* 🚀 FIX 2: Tambahkan /:id agar rute detail dinamis dan tidak mental balik ke Beranda saat diklik */}
         <Route
           path="/detail-lowongan/:id"
           element={
